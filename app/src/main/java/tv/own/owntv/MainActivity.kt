@@ -162,6 +162,7 @@ open class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         handOff.onActivityResumed()
+        externalPlayerCoordinator.onHostResumed()
     }
 
     /** Every screen this activity opens (a trailer in YouTube, a system settings page) is a hand-off. */

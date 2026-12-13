@@ -106,9 +106,46 @@ class ExternalPlayerResultTest {
             seriesId = 12L,
             fallbackDurationMs = 2_400_000L,
             autoAdvanceOnComplete = true,
+            startPositionMs = 120_000L,
+            launchedAtUptimeMs = 50_000L,
+            launchedAtEpochMs = 1_700_000_000_000L,
         )
         assertEquals(episode, PendingExternalPlayback.deserialize(episode.serialize()))
         assertNull(PendingExternalPlayback.deserialize("invalid"))
         assertNull(PendingExternalPlayback.deserialize(null))
+    }
+
+    @Test
+    fun estimateOnAbandon_ignoresShortExitsAndCapsAtNinetyPercent() {
+        assertNull(
+            ExternalPlayerResultParser.estimateOnAbandon(
+                startPositionMs = 0L,
+                launchedAtUptimeMs = 10_000L,
+                nowUptimeMs = 25_000L,
+                launchedAtEpochMs = 100_000L,
+                nowEpochMs = 115_000L,
+                fallbackDurationMs = 1_000_000L,
+            ),
+        )
+
+        val mid = ExternalPlayerResultParser.estimateOnAbandon(
+            startPositionMs = 60_000L,
+            launchedAtUptimeMs = 10_000L,
+            nowUptimeMs = 190_000L,
+            launchedAtEpochMs = 100_000L,
+            nowEpochMs = 280_000L,
+            fallbackDurationMs = 1_000_000L,
+        )
+        assertEquals(ExternalPlayerOutcome.Progress(240_000L, 1_000_000L), mid)
+
+        val capped = ExternalPlayerResultParser.estimateOnAbandon(
+            startPositionMs = 800_000L,
+            launchedAtUptimeMs = 10_000L,
+            nowUptimeMs = 510_000L,
+            launchedAtEpochMs = 100_000L,
+            nowEpochMs = 600_000L,
+            fallbackDurationMs = 1_000_000L,
+        )
+        assertEquals(ExternalPlayerOutcome.Progress(900_000L, 1_000_000L), capped)
     }
 }
