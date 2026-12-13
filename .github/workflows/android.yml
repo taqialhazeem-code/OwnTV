@@ -166,16 +166,17 @@ jobs:
         id: ver
         run: |
           if [ "$IS_TAG" = "true" ]; then
-            NAME="${GITHUB_REF_NAME#v}"                 # tag v1.2.0 -> 1.2.0
-            IFS='.' read -r MA MI PA <<< "$NAME"
-            CODE=$(( ${MA:-0} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))   # 1.2.0 -> 10200
+            NAME="${GITHUB_REF_NAME#v}"                 # tag v1.2.0.1 -> 1.2.0.1
+            IFS='.' read -r MA MI PA EX <<< "$NAME"
+            EX="${EX%%[^0-9]*}"
+            CODE=$(( ${MA:-0} * 1000000 + ${MI:-0} * 10000 + ${PA:-0} * 100 + ${EX:-0} ))
             [ "$CODE" -gt 0 ] || CODE=1
           else
             # Dev (non-tag) builds mirror the local-build fallback in app/build.gradle.kts:
             # pinned HIGH so a dev APK always installs over any published release
             # (no INSTALL_FAILED_VERSION_DOWNGRADE) and the in-app updater stays quiet.
             NAME="99.99.99"
-            CODE=99999
+            CODE=99999999
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
@@ -302,22 +303,36 @@ jobs:
           # Take "## <tag>" up to the next "## v" header; the header may carry a date/"unreleased"
           # tail ("## v4.1.5 — 2026-07-26") or nothing at all, so match the version as a whole word.
           if [ -f CHANGELOG.md ]; then
-            awk -v ver="$TAG" '
+            BASE_TAG="$TAG"
+            case "$TAG" in
+              v*.*.*.*) BASE_TAG="${TAG%.*}" ;;
+            esac
+            awk -v ver="$TAG" -v base="$BASE_TAG" '
               $0 ~ ("^## " ver "([ \t]|$)") { flag=1; next }
               /^## v/ && flag { flag=0 }
               flag { print }
             ' CHANGELOG.md > dist/RELEASE_NOTES.md || true
+            if [ ! -s dist/RELEASE_NOTES.md ] && [ "$BASE_TAG" != "$TAG" ]; then
+              awk -v ver="$BASE_TAG" '
+                $0 ~ ("^## " ver "([ \t]|$)") { flag=1; next }
+                /^## v/ && flag { flag=0 }
+                flag { print }
+              ' CHANGELOG.md > dist/RELEASE_NOTES.md || true
+            fi
             # Trim leading/trailing blank lines.
             sed -i -e '/./,$!d' dist/RELEASE_NOTES.md
             awk 'NF{p=NR} {a[NR]=$0} END{for(i=1;i<=p;i++) print a[i]}' \
               dist/RELEASE_NOTES.md > dist/RELEASE_NOTES.trimmed.md
             mv dist/RELEASE_NOTES.trimmed.md dist/RELEASE_NOTES.md
           fi
-          if [ ! -s dist/RELEASE_NOTES.md ]; then
-            echo "::warning::No CHANGELOG.md section for $TAG — publishing a placeholder body."
-            echo "See the commits for $TAG for details." \
-              > dist/RELEASE_NOTES.md
-          fi
+          {
+            echo "- External player: saves playback position, watch history, Continue Watching, and auto-next episode (including Home/Recents fallback)."
+            if [ -s dist/RELEASE_NOTES.md ]; then
+              echo ""
+              cat dist/RELEASE_NOTES.md
+            fi
+          } > dist/RELEASE_NOTES.full.md
+          mv dist/RELEASE_NOTES.full.md dist/RELEASE_NOTES.md
           echo "--- Release notes ---"
           cat dist/RELEASE_NOTES.md
 

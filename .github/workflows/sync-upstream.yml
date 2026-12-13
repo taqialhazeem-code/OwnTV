@@ -1,0 +1,94 @@
+name: Sync Upstream Releases
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Sync latest upstream release and replay fork patches
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+          UPSTREAM_REPO: ahXN00/OwnTV
+          FORK_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "taqialhazeem-code"
+          git config user.email "taqialhazeem-code@users.noreply.github.com"
+
+          git fetch origin --tags --force
+
+          UPSTREAM_TAG=$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq .tag_name)
+          echo "Latest upstream release: $UPSTREAM_TAG"
+
+          if [ -n "$(git tag -l "${UPSTREAM_TAG}.*")" ]; then
+            echo "Already synced to $UPSTREAM_TAG (matching fork tag exists)."
+            exit 0
+          fi
+
+          git remote remove upstream 2>/dev/null || true
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch upstream "+refs/tags/${UPSTREAM_TAG}:refs/upstream-tags/${UPSTREAM_TAG}"
+
+          NEW_UPSTREAM_SHA=$(git rev-parse "refs/upstream-tags/${UPSTREAM_TAG}^{commit}")
+          BASE_SHA=$(git rev-parse "refs/tags/sync/upstream-base^{commit}")
+          echo "Upstream target SHA: $NEW_UPSTREAM_SHA (current base: $BASE_SHA)"
+
+          if [ "$NEW_UPSTREAM_SHA" = "$BASE_SHA" ] || git merge-base --is-ancestor "$NEW_UPSTREAM_SHA" "$BASE_SHA"; then
+            echo "Upstream release $UPSTREAM_TAG is already included in $BASE_SHA."
+            exit 0
+          fi
+
+          git checkout -B main origin/main
+
+          if ! git rebase --empty=drop --onto "$NEW_UPSTREAM_SHA" "$BASE_SHA" main; then
+            CONFLICTS=$(git diff --name-only --diff-filter=U || true)
+            git rebase --abort || true
+            TITLE="Upstream sync conflict for ${UPSTREAM_TAG}"
+            BODY=$(printf "Automated rebase of fork changes onto upstream \`%s\` (\`%s\`) hit conflicts.\n\nConflicting files:\n\`\`\`\n%s\n\`\`\`\n\nWorkflow run: %s/actions/runs/%s" \
+              "$UPSTREAM_TAG" "$NEW_UPSTREAM_SHA" "$CONFLICTS" "${{ github.server_url }}/${{ github.repository }}" "${{ github.run_id }}")
+            EXISTING=$(gh issue list --repo "$FORK_REPO" --state open --search "in:title \"${TITLE}\"" --json number --jq '.[0].number // empty')
+            if [ -n "$EXISTING" ]; then
+              gh issue comment "$EXISTING" --repo "$FORK_REPO" --body "$BODY" || true
+            else
+              gh issue create --repo "$FORK_REPO" --title "$TITLE" --body "$BODY" || true
+            fi
+            exit 1
+          fi
+
+          FORK_TAG="${UPSTREAM_TAG}.1"
+          git tag -f sync/upstream-base "$NEW_UPSTREAM_SHA"
+          git tag "$FORK_TAG"
+
+          if ! git push --force-with-lease origin main; then
+            TITLE="Upstream sync push needs workflow permission for ${UPSTREAM_TAG}"
+            BODY=$(printf "Rebase onto \`%s\` succeeded, but GitHub rejected pushing workflow updates with \`GITHUB_TOKEN\`.\nAdd a PAT with \`workflow\` permission as secret \`SYNC_TOKEN\` (or sync once via GitHub UI), then re-run **Sync Upstream Releases**." \
+              "$UPSTREAM_TAG")
+            gh issue create --repo "$FORK_REPO" --title "$TITLE" --body "$BODY" || true
+            exit 1
+          fi
+
+          git push --force origin refs/tags/sync/upstream-base
+          git push origin "refs/tags/${FORK_TAG}"
+
+          gh workflow run android.yml --repo "$FORK_REPO" --ref "$FORK_TAG"
+          echo "Synced to $UPSTREAM_TAG, tagged $FORK_TAG, and dispatched Android CI."
