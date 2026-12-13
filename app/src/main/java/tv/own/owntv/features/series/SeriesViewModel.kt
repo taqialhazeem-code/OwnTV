@@ -112,7 +112,7 @@ class SeriesViewModel(
     private val customCategoryDao: CustomCategoryDao,
     private val seriesSortOrderDao: SeriesSortOrderDao,
     private val metadata: tv.own.owntv.core.metadata.MetadataRepository,
-    private val externalPlayerLauncher: tv.own.owntv.core.player.ExternalPlayerLauncher,
+    private val externalPlayerCoordinator: tv.own.owntv.features.externalplayer.ExternalPlayerCoordinator,
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
 ) : ViewModel() {
@@ -990,13 +990,15 @@ class SeriesViewModel(
             Log.d(TAG, "playEpisodeExternal episodeId=${episode.id}")
             val url = resolvedEpisodeUrlOrNull(episode) ?: return@launch
             val source = sourceDao.getById(show.sourceId)
-            externalPlayerLauncher.launch(
+            externalPlayerCoordinator.launchEpisode(
+                show = show,
+                episode = episode,
                 url = url,
-                title = episode.name.takeIf { it.isNotBlank() },
-                subtitle = show.name,
+                profileId = pid,
                 userAgent = source?.userAgent,
                 httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source),
                 startPositionMs = savedPositionMs(episode),
+                autoAdvanceOnComplete = settings.externalPlayerSeries.first(),
             )
             if (pid != null) {
                 runCatching {
@@ -1034,13 +1036,15 @@ class SeriesViewModel(
                 Log.d(TAG, "playEpisodeQueue seriesId=${show.id} episodeId=${episode.id} -> external player")
                 val url = resolvedEpisodeUrlOrNull(episode) ?: return@launch
                 val source = sourceDao.getById(show.sourceId)
-                externalPlayerLauncher.launch(
+                externalPlayerCoordinator.launchEpisode(
+                    show = show,
+                    episode = episode,
                     url = url,
-                    title = episode.name.takeIf { it.isNotBlank() },
-                    subtitle = show.name,
+                    profileId = pid,
                     userAgent = source?.userAgent,
                     httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source),
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
+                    autoAdvanceOnComplete = true,
                 )
                 if (pid != null) {
                     runCatching {

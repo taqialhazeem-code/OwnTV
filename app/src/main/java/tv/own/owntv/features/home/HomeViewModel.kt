@@ -146,6 +146,7 @@ class HomeViewModel(
     private val userDataWriter: tv.own.owntv.core.backup.UserDataWriter,
     private val customize: CustomizationStore,
     private val libraryLoading: LibraryLoading,
+    private val externalPlayerCoordinator: tv.own.owntv.features.externalplayer.ExternalPlayerCoordinator,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -191,6 +192,11 @@ class HomeViewModel(
         // the rows may show. drop(1): the shell asks for the first load.
         viewModelScope.launch {
             customize.sealedCategoryKeys(settings.activeProfileId).drop(1).collect { reloadRequests.emit(null) }
+        }
+        viewModelScope.launch {
+            externalPlayerCoordinator.progressUpdates.collect {
+                reloadRequests.emit(null)
+            }
         }
     }
 
