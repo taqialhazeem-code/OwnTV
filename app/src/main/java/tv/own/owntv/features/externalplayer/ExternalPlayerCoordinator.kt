@@ -375,6 +375,7 @@ class ExternalPlayerCoordinator(
     }
 
     private suspend fun recordHistory(profileId: Long, mediaType: MediaType, itemId: Long, seriesId: Long?) {
+        if (!settings.savesHistory(profileId, mediaType)) return
         runCatching {
             historyDao.record(WatchHistoryEntity(profileId = profileId, mediaType = mediaType, itemId = itemId))
             if (mediaType == MediaType.EPISODE && seriesId != null) {
