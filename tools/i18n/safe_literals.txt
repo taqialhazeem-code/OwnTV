@@ -152,6 +152,51 @@
 1	technical	app/src/main/java/tv/own/owntv/features/files/RemoteFilesPane.kt	up:
 1	technical	app/src/main/java/tv/own/owntv/features/files/RemoteFilesPane.kt	‹
 1	technical	app/src/main/java/tv/own/owntv/features/files/RemoteFilesPane.kt	›
+2	empty	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	\0
+1	uri	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	.fileprovider
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	3gp
+1	log	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	ActivityResultLauncher launch failed, falling back
+1	log	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	OwnTV-ExternalPlayer
+3	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	User-Agent
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	android.media.intent.extra.HTTP_HEADERS
+1	mime	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	application/x-mpegURL
+1	uri	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	content
+1	log	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	external history record failed type=$mediaType item=$itemId
+1	log	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	failed saving external progress item=${pending.itemId}
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	headers
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	http
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	https
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	m2t
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	m3u
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	m3u8
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	m4v
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	mms
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	mov
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	mp4
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	mts
+1	log	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	onActivityResult item=${pending.mediaType}:${pending.itemId} outcome=$outcome
+1	preference-key	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	owntv_external_player_pending
+1	preference-key	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	pending_playback
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	position
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	return_result
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	rtmp
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	rtsp
+1	log	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	skip saving external progress: profile changed ($activePid != ${pending.profileId})
+1	log	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	stalker resolve failed for auto-next episodeId=${next.id}
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	title
+1	file-path	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	ts
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	udp
+2	mime	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	video/*
+1	mime	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	video/mp2t
+1	mime	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	video/mp4
+1	technical	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerCoordinator.kt	·
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerResult.kt	duration
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerResult.kt	end_by
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerResult.kt	extra_duration
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerResult.kt	extra_position
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerResult.kt	playback_completion
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerResult.kt	position
+1	protocol	app/src/main/java/tv/own/owntv/features/externalplayer/ExternalPlayerResult.kt	|
 1	technical	app/src/main/java/tv/own/owntv/features/home/HomeScreen.kt	%.1f
 1	technical	app/src/main/java/tv/own/owntv/features/home/HomeScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/features/home/HomeScreen.kt	download

@@ -147,6 +147,7 @@ class HomeViewModel(
     private val userDataWriter: tv.own.owntv.core.backup.UserDataWriter,
     private val customize: CustomizationStore,
     private val libraryLoading: LibraryLoading,
+    private val externalPlayerCoordinator: tv.own.owntv.features.externalplayer.ExternalPlayerCoordinator,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -215,6 +216,11 @@ class HomeViewModel(
                     if (pid != null && pid == lastProfile) reloadRequests.emit(pid)
                     lastProfile = pid
                 }
+        }
+        viewModelScope.launch {
+            externalPlayerCoordinator.progressUpdates.collect {
+                reloadRequests.emit(null)
+            }
         }
     }
 

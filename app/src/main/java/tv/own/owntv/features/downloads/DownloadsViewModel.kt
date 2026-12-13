@@ -28,6 +28,7 @@ import tv.own.owntv.core.customize.sealsItemIn
 import tv.own.owntv.core.database.dao.DownloadDao
 import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.SeriesDao
+import tv.own.owntv.core.database.dao.resolveExistingProfileId
 import tv.own.owntv.core.database.entity.DownloadEntity
 import tv.own.owntv.core.download.DownloadManager
 import tv.own.owntv.core.model.MediaType
@@ -49,7 +50,7 @@ class DownloadsViewModel(
     private val settings: SettingsRepository,
     private val downloadManager: DownloadManager,
     val player: OwnTVPlayer,
-    private val externalPlayerLauncher: tv.own.owntv.core.player.ExternalPlayerLauncher,
+    private val externalPlayerCoordinator: tv.own.owntv.features.externalplayer.ExternalPlayerCoordinator,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
     private val metadata: tv.own.owntv.core.metadata.MetadataRepository,
     tracker: tv.own.owntv.core.download.DownloadActivityTracker,
@@ -196,10 +197,19 @@ class DownloadsViewModel(
     fun playExternal(download: DownloadEntity) {
         val path = download.filePath ?: return
         viewModelScope.launch {
-            val pid = settings.activeProfileId.first()
+            val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first()) ?: return@launch
             if (!isDownloadAllowed(download, pid)) return@launch
             _lastPlayedId.value = download.id
-            externalPlayerLauncher.launch(path, download.title)
+            val (seriesId, durationMs) = externalDownloadMeta(download)
+            externalPlayerCoordinator.launchDownload(
+                mediaType = download.mediaType,
+                itemId = download.itemId,
+                seriesId = seriesId,
+                filePath = path,
+                title = download.title,
+                profileId = pid,
+                fallbackDurationMs = durationMs,
+            )
         }
     }
 
@@ -210,12 +220,21 @@ class DownloadsViewModel(
         viewModelScope.launch {
             // External player (global toggle): share the downloaded file with an external app via its
             // FileProvider URI. Otherwise play it in the built-in player.
-            val pid = settings.activeProfileId.first()
+            val pid = profileDao.resolveExistingProfileId(settings.activeProfileId.first()) ?: return@launch
             if (!isDownloadAllowed(download, pid)) return@launch
             val start = downloadPlayback.start(pid, download.mediaType, download.itemId)
             // A Jellyfin download plays here, where its watched state can be reported back to the server.
             if (start.jellyfinSourceId == null && settings.externalPlayerFor(download.mediaType).first()) {
-                externalPlayerLauncher.launch(path, download.title)
+                val (seriesId, durationMs) = externalDownloadMeta(download)
+                externalPlayerCoordinator.launchDownload(
+                    mediaType = download.mediaType,
+                    itemId = download.itemId,
+                    seriesId = seriesId,
+                    filePath = path,
+                    title = download.title,
+                    profileId = pid,
+                    fallbackDurationMs = durationMs,
+                )
                 return@launch
             }
             playingFiles.started(path, categoryOf(download))
@@ -245,6 +264,14 @@ class DownloadsViewModel(
     /** A download whose film or show is gone: not on a kids profile, nor while a lock is closed (its category is unknown). */
     private suspend fun allowsUnresolved(profileId: Long): Boolean =
         profileDao.getById(profileId)?.isKids == false && !customize.sealsItem(profileId, ItemCategory.Unresolved)
+
+    private suspend fun externalDownloadMeta(download: DownloadEntity): Pair<Long?, Long> = when (download.mediaType) {
+        MediaType.MOVIE -> null to (movieDao.getById(download.itemId)?.durationSecs?.takeIf { it > 0 }?.times(1000L) ?: 0L)
+        MediaType.EPISODE -> seriesDao.getEpisodeById(download.itemId)?.let { ep ->
+            ep.seriesId to (ep.durationSecs?.takeIf { it > 0 }?.times(1000L) ?: 0L)
+        } ?: (null to 0L)
+        else -> null to 0L
+    }
 
     /** The category of [download]'s film or show; null when its playlist no longer has it. */
     private suspend fun categoryOf(download: DownloadEntity): Long? = when (download.mediaType) {
